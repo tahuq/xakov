@@ -1,95 +1,114 @@
-# xakov
+# fihin
+Distance on a sphere is not Euclidean; haversine is the usual approximation.
 
-Lint-style magic bytes checks for media types, implemented in TypeScript with zero dependencies.
+It is not: degrees-minutes-seconds strings use several symbol conventions, while polygons that cross the antimeridian need special handling.
 
-Magic bytes checks for media types (typescript, single file, no dependencies)
-
-## Documentation
+## More docs
 
 - [Usage](./USAGE.md)
 - [Design](./DESIGN.md)
 
-## Setup
+## Getting it
+
+
 
 ```sh
-npm install github:tahuq/xakov
+pip install git+https://github.com/gomyx/fihin
 ```
 
-Zero dependencies; requires Node 20 or newer.
 
-## Quick start
+
+From code: It is easy to assume this is solved.
+
+## Running it
+
+
 
 ```sh
-npx xakov sample.mime
+python -m fihin sample.geo
 ```
 
-From code:
 
-```ts
-import { run } from "./index";
 
-process.exitCode = run(["--apply", "sample.mime"]);
+Patches with a fixture are easy to merge.
+
+
+
+```python
+from main import run
+
+code = run(["--write", "sample.geo"])
+raise SystemExit(code)
 ```
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
 
-## Command-line options
+
+Findings go to stdout, diagnostics to stderr.
+
+## Flags
 
 | Option | Effect |
 |---|---|
-| `--first N` | check only the first N types |
-| `--from-stdin` | take input on standard input |
-| `--stop` | halt after the first failing check |
-| `--apply` | write fixes to a new file |
+| `--write` | save a repaired copy as <input>.fixed |
+| `--format ndjson` | one JSON object per finding |
+| `--limit N` | inspect at most N points |
+| `--fail-fast` | stop at the first finding |
 
-## The problem
+## Motivation
 
-What goes wrong in practice: parameters like charset are part of the media type and change its meaning; and separately, type and subtype are case-insensitive, parameter values may not be.
+Exit codes: 0 clean, 1 findings, 2 unreadable input. fihin - geohash cell for geographic coordinates, in Python
 
-## Checks
+## What it catches
 
-- Multipart boundaries must not appear inside any part body.
-- Application/octet-stream is the safe default for unknown binary data.
-- Browsers sniff content and may ignore a declared type unless nosniff is set.
-- File extensions map to types differently across operating systems.
+- Distance on a sphere is not Euclidean; haversine is the usual approximation.
+- Ring winding order matters in GeoJSON RFC 7946.
+- GeoJSON puts longitude before latitude, the reverse of most maps.
 
-## Common questions
+## Questions
 
-**Large inputs?**
-It reads types incrementally, so memory use stays low.
+**Is the ordering deterministic?**
+Findings are ordered by position, then by rule name.
 
-**Does it touch the original media types?**
-Never. Fixes, if requested, go to a new file.
+**Why one file?**
+So it can be vendored into a repo and reviewed in a few minutes.
 
-**Same input, same output?**
-Yes, byte for byte.
+**Does it work in pipelines?**
+That is the main use. Check the exit code, or parse the ndjson.
 
 
-## Reporting issues
+## Helping out
 
-Pull requests should add a test that fails before the fix.
+Ambiguity is reported, never guessed.
 
-## Reference
+## Notes on geographic coordinates
 
-Parameters like charset are part of the media type and change its meaning. Type and subtype are case-insensitive, parameter values may not be. Multipart boundaries must not appear inside any part body. Application/octet-stream is the safe default for unknown binary data. Browsers sniff content and may ignore a declared type unless nosniff is set. File extensions map to types differently across operating systems.
+Single file, standard library only. Polygons that cross the antimeridian need special handling. GeoJSON puts longitude before latitude, the reverse of most maps. Output is ordered and reproducible. Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. WGS84 and web mercator coordinates look alike but are not interchangeable.
 
-## Example run
+## Sample output
+
+
 
 ```
-[WARN] xakov type=1 parameters like charset are part of the media type and chang
-[OK] xakov type=2 type and subtype are case-insensitive, parameter values may 
-[WARN] xakov type=3 multipart boundaries must not appear inside any part body
-[FIXABLE] xakov type=4 application/octet-stream is the safe default for unknown bin
-[WARN] xakov type=5 browsers sniff content and may ignore a declared type unless
-[OK] xakov type=6 file extensions map to types differently across operating sy
-[WARN] xakov type=7 parameters like charset are part of the media type and chang
-[FIXABLE] xakov type=8 type and subtype are case-insensitive, parameter values may 
+fihin [pass] point #1: degrees-minutes-seconds strings use several symbol conventio
+fihin [pass] point #2: polygons that cross the antimeridian need special handling
+fihin [repair] point #3: distance on a sphere is not Euclidean; haversine is the usua
+fihin [repair] point #4: ring winding order matters in GeoJSON RFC 7946
+fihin [pass] point #5: GeoJSON puts longitude before latitude, the reverse of most 
+fihin [note] point #6: WGS84 and web mercator coordinates look alike but are not in
+fihin [repair] point #7: degrees-minutes-seconds strings use several symbol conventio
+fihin [note] point #8: polygons that cross the antimeridian need special handling
 ```
 
-## How it is tested
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
 
-## Principles
+## Tests
 
-Stable ordering of results. Results on stdout, errors on stderr. Unclear input is flagged rather than interpreted.
+Small Python command for geohash cell across geographic coordinates, written so the output can be committed and diffed. A fixed bug gets a new fixture.
+
+## Choices made
+
+Ring winding order matters in GeoJSON RFC 7946. Degrees-minutes-seconds strings use several symbol conventions. Works on Python 3.10 or newer.
+
+## History
+
+- main: work in progress.
